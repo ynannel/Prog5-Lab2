@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-
 @dataclass(frozen=True)
 class DataProfile:
     n_rows: int
@@ -21,7 +20,6 @@ class DataProfile:
             f"Pełne duplikaty (nadmiarowe kopie): {self.duplicate_rows}",
         ]
         return "\n".join(lines)
-
 
 def build_profile(frame: pd.DataFrame) -> DataProfile:
     missing = frame.isna().sum()
