@@ -4,7 +4,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
-
 @dataclass
 class AuditEntry:
     timestamp: str
@@ -13,7 +12,7 @@ class AuditEntry:
     rows_before: int = 0
     rows_after: int = 0
     affected: int = 0
-    note: str = ""
+    note: str = "" 
 
     def as_line(self) -> str:
         params = ", ".join(f"{key}={value}" for key, value in self.parameters.items())

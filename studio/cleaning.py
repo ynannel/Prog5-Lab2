@@ -8,12 +8,10 @@ MissingStrategy = Literal["drop_rows", "mean", "median", "mode"]
 OutlierAction = Literal["flag", "drop", "clip", "keep"]
 RangeAction = Literal["flag", "drop", "clip"]
 
-
 def numeric_series(frame: pd.DataFrame, column: str) -> pd.Series:
     if column not in frame.columns:
         raise ValueError(f"Brak kolumny '{column}'. Wybierz kolumnę z listy.")
     return pd.to_numeric(frame[column], errors="coerce")
-
 
 def iqr_mask(frame: pd.DataFrame, column: str, factor: float = 1.5) -> pd.Series:
     values = numeric_series(frame, column)
@@ -23,14 +21,12 @@ def iqr_mask(frame: pd.DataFrame, column: str, factor: float = 1.5) -> pd.Series
         return pd.Series(False, index=frame.index)
     return (values < q1 - factor * iqr) | (values > q3 + factor * iqr)
 
-
 def range_mask(frame: pd.DataFrame, column: str, minimum: float, maximum: float) -> pd.Series:
     if minimum > maximum:
         raise ValueError("Minimum nie może być większe od maksimum. Popraw zakres.")
     values = numeric_series(frame, column)
     known = values.notna()
     return known & ((values < minimum) | (values > maximum))
-
 
 def drop_exact_duplicates(frame: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     before = len(frame)
