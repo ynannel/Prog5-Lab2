@@ -14,10 +14,8 @@ NUMERIC_PLOTS = {"histogram", "scatter", "box", "correlation"}
 def numeric_columns(frame: pd.DataFrame) -> list[str]:
     return [col for col in frame.columns if pd.api.types.is_numeric_dtype(frame[col])]
 
-
 def categorical_columns(frame: pd.DataFrame) -> list[str]:
     return [col for col in frame.columns if not pd.api.types.is_numeric_dtype(frame[col])]
-
 
 def _numeric_data(frame: pd.DataFrame, column: str) -> pd.Series:
     if column not in frame.columns:
@@ -35,13 +33,11 @@ def _numeric_data(frame: pd.DataFrame, column: str) -> pd.Series:
         )
     return data
 
-
 def _new_figure() -> tuple[Figure, object]:
     sns.set_theme(style="whitegrid")
     fig = Figure(figsize=(7.2, 4.4), dpi=100)
     ax = fig.add_subplot()
     return fig, ax
-
 
 def histogram_figure(frame: pd.DataFrame, column: str) -> Figure:
     data = _numeric_data(frame, column)
@@ -50,7 +46,6 @@ def histogram_figure(frame: pd.DataFrame, column: str) -> Figure:
     ax.set(title=f"Rozkład: {column}", xlabel=column, ylabel="Liczba rekordów")
     fig.tight_layout()
     return fig
-
 
 def scatter_figure(frame: pd.DataFrame, x_column: str, y_column: str, hue: str | None = None) -> Figure:
     _numeric_data(frame, x_column)
@@ -72,8 +67,8 @@ def scatter_figure(frame: pd.DataFrame, x_column: str, y_column: str, hue: str |
         y=y_column,
         hue=hue if hue in plot_df.columns else None,
         ax=ax,
-        alpha=0.7,
-        s=28,
+        alpha=0.7, 
+        s=28, 
     )
     corr = plot_df[x_column].corr(plot_df[y_column])
     corr_txt = f" (Pearson r = {corr:.3f})" if pd.notna(corr) else ""
@@ -90,17 +85,16 @@ def scatter_figure(frame: pd.DataFrame, x_column: str, y_column: str, hue: str |
         fontsize=8,
         color="#555555",
     )
-    fig.tight_layout()
+    fig.tight_layout() 
     return fig
-
 
 def boxplot_figure(frame: pd.DataFrame, column: str, by: str | None = None) -> Figure:
     y = pd.to_numeric(frame[column], errors="coerce")
     if y.dropna().empty:
         raise ValueError(f"Kolumna '{column}' nie jest liczbowa.")
-    plot_df = frame.copy()
+    plot_df = frame.copy() 
     plot_df[column] = y
-    fig, ax = _new_figure()
+    fig, ax = _new_figure() 
     if by:
         if by not in frame.columns:
             raise ValueError(f"Brak kolumny grupującej '{by}'.")
@@ -110,9 +104,8 @@ def boxplot_figure(frame: pd.DataFrame, column: str, by: str | None = None) -> F
     else:
         sns.boxplot(y=plot_df[column].dropna(), ax=ax, color="#7aa2c4")
         ax.set(title=f"Wykres pudełkowy: {column}", ylabel=column, xlabel="")
-    fig.tight_layout()
+    fig.tight_layout() 
     return fig
-
 
 def bar_figure(frame: pd.DataFrame, category: str, value: str | None = None) -> Figure:
     if category not in frame.columns:
@@ -135,9 +128,8 @@ def bar_figure(frame: pd.DataFrame, category: str, value: str | None = None) -> 
         sns.barplot(x=counts.index, y=counts.values, ax=ax, color="#4c8c6a")
         ax.set(title=f"Liczebność: {category}", xlabel=category, ylabel="Liczba rekordów")
     ax.tick_params(axis="x", rotation=20)
-    fig.tight_layout()
+    fig.tight_layout() 
     return fig
-
 
 def correlation_figure(frame: pd.DataFrame) -> Figure:
     numeric = frame.select_dtypes(include="number")
@@ -145,19 +137,18 @@ def correlation_figure(frame: pd.DataFrame) -> Figure:
         raise ValueError("Do macierzy korelacji potrzeba co najmniej dwóch kolumn liczbowych.")
     corr = numeric.corr(numeric_only=True)
     fig = Figure(figsize=(7.2, 5.2), dpi=100)
-    ax = fig.add_subplot()
+    ax = fig.add_subplot() 
     sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0, ax=ax, square=False)
     ax.set_title("Macierz korelacji (Pearson) — zależność liniowa, nie przyczynowość")
-    fig.tight_layout()
+    fig.tight_layout() 
     return fig
-
 
 def build_figure(
     frame: pd.DataFrame,
     kind: PlotKind,
     x: str | None = None,
     y: str | None = None,
-    hue: str | None = None,
+    hue: str | None = None, 
 ) -> Figure:
     if kind == "histogram":
         if not x:
@@ -178,7 +169,6 @@ def build_figure(
     if kind == "correlation":
         return correlation_figure(frame)
     raise ValueError(f"Nieobsługiwany typ wykresu: {kind}")
-
 
 def save_figure(fig: Figure, path: str) -> None:
     try:

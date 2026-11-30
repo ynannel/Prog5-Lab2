@@ -631,20 +631,19 @@ def style_log(widget: tk.Text, family: str) -> None:
     widget.tag_configure(
         "warning",
         foreground="#E6BD71",
-    )
+    ) 
 
     widget.tag_configure(
         "error",
         foreground="#E68B7F",
-    )
+    ) 
 
     widget.tag_configure(
         "info",
         foreground="#AFC4DE",
-    )
+    ) 
 
     widget.tag_configure(
         "timestamp",
         foreground="#A69A8C",
-    )
-
+    ) 
