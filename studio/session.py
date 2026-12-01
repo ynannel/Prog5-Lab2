@@ -21,7 +21,6 @@ from studio.cleaning import (
 from studio.csv_io import LoadResult, load_csv, save_csv
 from studio.profiling import DataProfile, build_profile
 
-
 @dataclass
 class DataSession:
     raw: pd.DataFrame
@@ -127,7 +126,7 @@ class DataSession:
                 "(np. drogie nieruchomości albo rzadkie lokalizacje)."
             ),
         )
-        return affected
+        return affected     
 
     def iqr_mask(self, column: str, factor: float = 1.5) -> pd.Series:
         return iqr_mask(self.current, column, factor)
@@ -145,7 +144,7 @@ class DataSession:
 
     def _record(
         self,
-        operation: str,
+        operation: str,     
         affected: int,
         rows_before: int,
         parameters: dict[str, Any] | None = None,
@@ -162,3 +161,6 @@ class DataSession:
                 note=note,
             )
         )
+
+
+

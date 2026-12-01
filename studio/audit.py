@@ -27,6 +27,10 @@ class AuditEntry:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-
 def now_stamp() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+
+
+
