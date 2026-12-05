@@ -25,6 +25,7 @@ class StudioApp(ttk.Frame):
         self._canvas: FigureCanvasTkAgg | None = None
         self._toolbar: NavigationToolbar2Tk | None = None
         self._figure: Figure | None = None
+        self.plot_message: ttk.Label | None = None
         self.stat_rows = tk.StringVar(value="—")
         self.stat_columns = tk.StringVar(value="—")
         self.stat_source_rows = tk.StringVar(value="—")
@@ -191,6 +192,8 @@ class StudioApp(ttk.Frame):
                 bg="#C45C32" if selected else "#20293A",
                 fg="#FFFFFF" if selected else "#B8C1CF",
             )
+        if tab is self.tab_plot and self.session is not None:
+            self.after_idle(self._auto_draw_plot)
 
     def _build_data_tab(self) -> None:
         intro = ttk.Frame(self.tab_data)
@@ -361,36 +364,46 @@ class StudioApp(ttk.Frame):
         self.plot_y = tk.StringVar()
         self.plot_hue = tk.StringVar()
 
-        ttk.Label(controls, text="Typ").grid(row=0, column=0, sticky=tk.W, padx=2)
+        ttk.Label(controls, text="Typ").grid(row=0, column=0, sticky=tk.W, padx=(0, 6), pady=2)
         ttk.Combobox(
             controls,
             textvariable=self.plot_kind,
             state="readonly",
             values=("histogram", "scatter", "box", "bar", "correlation"),
-            width=16,
-        ).grid(row=0, column=1, padx=2)
-        ttk.Label(controls, text="X / kategoria").grid(row=0, column=2, sticky=tk.W, padx=2)
-        self.plot_x_combo = ttk.Combobox(controls, textvariable=self.plot_x, state="readonly", width=22)
-        self.plot_x_combo.grid(row=0, column=3, padx=2)
-        ttk.Label(controls, text="Y / wartość").grid(row=0, column=4, sticky=tk.W, padx=2)
-        self.plot_y_combo = ttk.Combobox(controls, textvariable=self.plot_y, state="readonly", width=22)
-        self.plot_y_combo.grid(row=0, column=5, padx=2)
-        ttk.Label(controls, text="Grupa / hue").grid(row=0, column=6, sticky=tk.W, padx=2)
+            width=14,
+        ).grid(row=0, column=1, sticky=tk.W, padx=(0, 12), pady=2)
+        ttk.Label(controls, text="X / kategoria").grid(row=0, column=2, sticky=tk.W, padx=(0, 6), pady=2)
+        self.plot_x_combo = ttk.Combobox(controls, textvariable=self.plot_x, state="readonly", width=18)
+        self.plot_x_combo.grid(row=0, column=3, sticky=tk.W, padx=(0, 12), pady=2)
+        ttk.Label(controls, text="Y / wartość").grid(row=1, column=0, sticky=tk.W, padx=(0, 6), pady=2)
+        self.plot_y_combo = ttk.Combobox(controls, textvariable=self.plot_y, state="readonly", width=18)
+        self.plot_y_combo.grid(row=1, column=1, sticky=tk.W, padx=(0, 12), pady=2)
+        ttk.Label(controls, text="Grupa / hue").grid(row=1, column=2, sticky=tk.W, padx=(0, 6), pady=2)
         self.plot_hue_combo = ttk.Combobox(controls, textvariable=self.plot_hue, state="readonly", width=18)
-        self.plot_hue_combo.grid(row=0, column=7, padx=2)
-        ttk.Button(controls, text="Rysuj", command=self.draw_plot).grid(row=0, column=8, padx=8)
-        ttk.Button(controls, text="PNG", command=lambda: self.export_plot("png")).grid(row=0, column=9)
-        ttk.Button(controls, text="PDF", command=lambda: self.export_plot("pdf")).grid(row=0, column=10)
-        ttk.Button(controls, text="SVG", command=lambda: self.export_plot("svg")).grid(row=0, column=11)
+        self.plot_hue_combo.grid(row=1, column=3, sticky=tk.W, padx=(0, 12), pady=2)
+
+        actions = ttk.Frame(self.tab_plot)
+        actions.pack(fill=tk.X, pady=(8, 0))
+        self.draw_button = ttk.Button(actions, text="Rysuj", style="Primary.TButton", command=self.draw_plot)
+        self.draw_button.pack(side=tk.LEFT)
+        ttk.Button(actions, text="PNG", command=lambda: self.export_plot("png")).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(actions, text="PDF", command=lambda: self.export_plot("pdf")).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(actions, text="SVG", command=lambda: self.export_plot("svg")).pack(side=tk.LEFT, padx=(8, 0))
 
         hint = (
             "histogram/box: kolumna liczbowa; scatter: X i Y liczbowe; "
             "bar: kategoria (X), opcjonalnie średnia Y; correlation: wszystkie liczby. "
             "Korelacja opisuje zależność liniową, nie przyczynę."
         )
-        ttk.Label(self.tab_plot, text=hint, style="Muted.TLabel", wraplength=1100).pack(anchor=tk.W, pady=6)
+        ttk.Label(self.tab_plot, text=hint, style="Muted.TLabel", wraplength=900).pack(anchor=tk.W, pady=6)
         self.plot_host = ttk.Frame(self.tab_plot)
         self.plot_host.pack(fill=tk.BOTH, expand=True)
+        self.plot_message = ttk.Label(
+            self.plot_host,
+            text="Wczytaj CSV — wykres pojawi się w tym miejscu.",
+            style="Muted.TLabel",
+        )
+        self.plot_message.pack(anchor=tk.W, pady=8)
 
     def _build_audit_tab(self) -> None:
         ttk.Button(self.tab_audit, text="Zapisz raport zmian…", command=self.export_audit).pack(anchor=tk.W)
@@ -501,8 +514,29 @@ class StudioApp(ttk.Frame):
         self._set_status(f"Zapisano wykres {path}")
 
     def draw_plot(self) -> None:
-        session = self._require_session()
-        if not session:
+        if not self._require_session():
+            return
+        try:
+            self._draw_current_plot()
+        except ValueError as exc:
+            messagebox.showerror(APP_TITLE, str(exc))
+
+    def _auto_draw_plot(self) -> None:
+        try:
+            self._draw_current_plot()
+        except ValueError as exc:
+            self._show_plot_message(str(exc))
+
+    def _show_plot_message(self, text: str) -> None:
+        if self.plot_message is None:
+            return
+        self.plot_message.configure(text=text)
+        if not self.plot_message.winfo_manager():
+            self.plot_message.pack(anchor=tk.W, pady=8)
+
+    def _draw_current_plot(self) -> None:
+        session = self.session
+        if session is None:
             return
         kind = self.plot_kind.get()
         x = self.plot_x.get() or None
@@ -512,14 +546,12 @@ class StudioApp(ttk.Frame):
             hue = None
         if y == "(brak)":
             y = None
-        try:
-            fig = build_figure(session.current, kind=kind, x=x, y=y, hue=hue)  # type: ignore[arg-type]
-        except ValueError as exc:
-            messagebox.showerror(APP_TITLE, str(exc))
-            return
+        fig = build_figure(session.current, kind=kind, x=x, y=y, hue=hue)  # type: ignore[arg-type]
         self._embed_figure(fig)
 
     def _embed_figure(self, fig: Figure) -> None:
+        if self.plot_message is not None:
+            self.plot_message.pack_forget()
         if self._toolbar is not None:
             self._toolbar.destroy()
             self._toolbar = None
@@ -528,10 +560,11 @@ class StudioApp(ttk.Frame):
             self._canvas = None
         self._figure = fig
         self._canvas = FigureCanvasTkAgg(fig, master=self.plot_host)
-        self._canvas.draw()
+        self._toolbar = NavigationToolbar2Tk(self._canvas, self.plot_host, pack_toolbar=False)
+        self._toolbar.pack(side=tk.BOTTOM, fill=tk.X)
         widget = self._canvas.get_tk_widget()
-        widget.pack(fill=tk.BOTH, expand=True)
-        self._toolbar = NavigationToolbar2Tk(self._canvas, self.plot_host)
+        widget.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self._canvas.draw()
         self._toolbar.update()
 
     def refresh_all(self) -> None:
@@ -556,6 +589,8 @@ class StudioApp(ttk.Frame):
         self._fill_profile()
         self._refresh_column_lists()
         self._fill_audit()
+        if str(self.notebook.select()) == str(self.tab_plot):
+            self.after_idle(self._auto_draw_plot)
 
     def _fill_preview(self, frame) -> None:
         self.preview.delete(*self.preview.get_children())
@@ -610,9 +645,13 @@ class StudioApp(ttk.Frame):
         if cols:
             self.missing_col.set(cols[0])
             self.invalid_col.set(cols[0])
-            self.plot_x.set(nums[0] if nums else cols[0])
-            self.plot_y.set("(brak)")
-            self.plot_hue.set("(brak)")
+            if self.plot_x.get() not in cols:
+                self.plot_x.set(nums[0] if nums else cols[0])
+            if self.plot_y.get() not in ("(brak)", *cols):
+                self.plot_y.set("(brak)")
+            hue_options = {"(brak)", *cats, *nums}
+            if self.plot_hue.get() not in hue_options:
+                self.plot_hue.set("(brak)")
         if nums:
             self.range_col.set(nums[0] if "median_income" not in nums else "median_income")
             self.out_col.set(nums[0] if "median_house_value" not in nums else "median_house_value")
